@@ -43,7 +43,7 @@ docker compose up --build --wait
 
 Open http://127.0.0.1:8000 and enter the token `demo-reader-token`. The demo documents are about an invented bike shop. In this mode there is no language model: the service quotes the one sentence that fits best, or says that it does not know. Try "Who manages the Lowmere shop?".
 
-With a small open model that runs on your computer (a 2.6 GB download, about 5 GB of memory):
+With a small open model that runs on your computer (a 2.6 GB download):
 
 ```bash
 RAG_LLM_URL=http://llm:8080/v1 docker compose --profile llm up --build --wait
