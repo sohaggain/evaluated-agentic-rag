@@ -1,0 +1,24 @@
+# Starts the demo with the small open model, asks questions in a browser and keeps the pictures.
+name: Demo with a language model
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RAG_LLM_URL: http://llm:8080/v1
+      TOKEN: demo-reader-token
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --profile llm up --build --detach --wait --wait-timeout 900
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python demo/pictures.py
+      - if: failure()
+        run: docker compose --profile llm logs --tail 100
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: pictures }
