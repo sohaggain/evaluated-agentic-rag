@@ -24,7 +24,8 @@ jobs:
       - run: pip install -e ".[dev]" pip-audit
       - run: ruff format --check . && ruff check . && mypy
       - run: pytest -q
-      - run: pip-audit --skip-editable
+      # pillow comes with fastembed and has no fixed version yet. The flaw needs ImageMath, which nothing here calls.
+      - run: pip-audit --skip-editable --ignore-vuln CVE-2026-137940
   demo:
     name: Demo in Docker, without a language model
     runs-on: ubuntu-latest
