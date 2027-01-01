@@ -18,7 +18,12 @@ B_SCHEMA = A.schema(facts=A.READ_SCHEMA["properties"]["facts"], answer=A.TEXT)
 C = B.replace('''- "facts"''', '''- "relevant": what the passages say about the question, in one sentence.
 - "facts"''')
 C_SCHEMA = A.schema(relevant=A.TEXT, facts=A.READ_SCHEMA["properties"]["facts"], answer=A.TEXT)
-V = {"now": (A.READ, A.READ_SCHEMA, 5), "softer": (B, B_SCHEMA, 5), "says_first": (C, C_SCHEMA, 5), "says_first_10": (C, C_SCHEMA, 10)}
+D = B.replace(" \\\nEmpty only if no passage gives the answer.", "").replace("Empty only if no passage gives the answer.", "") + """
+- "found": a check of your own answer. true if the copied sentences really say it, false if it is a guess or about \
+somebody or something else."""
+D_SCHEMA = A.schema(facts=A.READ_SCHEMA["properties"]["facts"], answer=A.TEXT, found={"type": "boolean"})
+F = A.READ.replace("and a passage may use other words than the question.", """and a passage may give it in other words, in passing, or as part of a list.""")
+V = {"now": (A.READ, A.READ_SCHEMA, 5), "check_last": (D, D_SCHEMA, 5), "check_last_10": (D, D_SCHEMA, 10), "now_words": (F, A.READ_SCHEMA, 5), "now_10": (A.READ, A.READ_SCHEMA, 10)}
 part, parts = map(int, sys.argv[1].split("/"))
 lib = library(); llm = LLM(lib.settings)
 with open(sys.argv[2], "w") as out:
