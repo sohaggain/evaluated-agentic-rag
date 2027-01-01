@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from agentic_rag.api import create_app
 from agentic_rag.config import Settings
 
-from .conftest import ADMIN, READER, reply
+from .conftest import ADMIN, READER, found, plan
 
 
 @pytest.fixture
@@ -25,8 +25,9 @@ def as_reader(api):
 def test_add_ask_and_remove(api):
     added = api.post("/documents", json={"source": "roe", "title": "Jane Roe", "text": "Jane Roe was born in Lisbon."})
     assert added.json() == {"source": "roe", "collection": "public", "chunks": 1, "changed": True}
-    api.model.replies.append(reply("answer", [(1, "Jane Roe was born in Lisbon.")], answer="Lisbon"))
-    answer = api.post("/ask", json={"question": "Where was Jane Roe born?"}).json()
+    question = "Where was Jane Roe born?"
+    api.model.replies += [plan("look_up", question), found("Lisbon", (1, "Jane Roe was born in Lisbon."))]
+    answer = api.post("/ask", json={"question": question}).json()
     assert answer["text"] == "Lisbon"
     assert answer["quotes"][0]["passage"]["source"] == "roe"
     assert 'rag_answers_total{status="answered"}' in api.get("/metrics").text
@@ -41,7 +42,9 @@ def test_a_reader_sees_only_their_collections(api):
     for wanted in (None, ["secret"], ["public", "secret"]):
         body = {"question": "What is the salary?", "collections": wanted}
         assert api.post("/search", json=body).json() == []
-        assert api.post("/ask", json=body).json()["status"] == "unknown"
+        api.model.replies.append(plan("look_up", "What is the salary?"))
+        answer = api.post("/ask", json=body).json()
+        assert (answer["status"], answer["steps"][0]["found"]) == ("unknown", [])
     assert api.get("/documents").json() == []
 
 

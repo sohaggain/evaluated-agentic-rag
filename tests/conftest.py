@@ -98,11 +98,10 @@ def agent(library: Library, settings: Settings):
     return make
 
 
-def reply(action: str, facts: Sequence[tuple[int, str]] = (), **more: str) -> dict:
-    return {
-        "facts": [{"passage": n, "quote": q} for n, q in facts],
-        "reasoning": "",
-        "action": action,
-        "search": "",
-        "answer": "",
-    } | more
+def plan(action: str, text: str = "") -> dict:
+    fields = {"reasoning": "", "action": action, "look_up": "", "answer": ""}
+    return fields | ({action: text} if action in fields else {})
+
+
+def found(answer: str, *facts: tuple[int, str]) -> dict:
+    return {"facts": [{"passage": n, "quote": q} for n, q in facts], "found": bool(answer), "answer": answer}

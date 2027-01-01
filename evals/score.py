@@ -49,14 +49,11 @@ def percent(values: list[float]) -> float:
     return round(100 * statistics.fmean(values), 1) if values else 0.0
 
 
-def summary(rows: list[Row], by_id: dict[str, Row], checks: bool = True) -> Row:
+def summary(rows: list[Row], by_id: dict[str, Row]) -> Row:
     marks = []
     for r in rows:
-        text, answered = r["answer"], r["status"] == "answered"
-        if not checks and r["steps"] and not answered:
-            text = r["steps"][-1]["proposed"]
-            answered = bool(text) and r["steps"][-1]["action"] == "rejected"
-        marks.append((by_id[r["id"]], judge(r, by_id[r["id"]], text, answered)))
+        q = by_id[r["id"]]
+        marks.append((q, judge(r, q, r["answer"], r["status"] == "answered")))
     can = [m for q, m in marks if q["answerable"]]
     cannot = [m for q, m in marks if not q["answerable"]]
     given = [m for _, m in marks if m["right"] or m["wrong"]]
@@ -99,7 +96,9 @@ def main() -> None:
         if len({r["id"] for r in mine}) != len(mine) or len(mine) != len(by_id):
             print(f"warning: {name} has {len(mine)} answers for {len(by_id)} questions")
         row = summary(mine, by_id)
-        row["without_checks"] = summary(mine, by_id, checks=False)
+        row["answers_stopped_by_checks"] = sum(
+            any(x["rejected"] for x in r["steps"]) or "“" in r["reason"] for r in mine
+        )
         row["failed"] = sum(r["status"] == "failed" for r in mine)
         row["searches"] = round(statistics.fmean(len(r["steps"]) for r in mine), 2)
         row["tokens"] = round(statistics.fmean(r["tokens_in"] + r["tokens_out"] for r in mine))

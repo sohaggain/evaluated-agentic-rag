@@ -12,12 +12,12 @@ from common import library, questions
 from agentic_rag.agent import Agent
 from agentic_rag.llm import LLM
 
-# One search is what most RAG chatbots do. "wide" gives one search as many passages as four searches can show.
+# One search is what most RAG chatbots do. "wide" gives one search as many passages as four searches show.
 SYSTEMS: dict[str, dict[str, Any]] = {
     "simple": {"method": "vector", "max_searches": 1, "passages": 5},
     "reranked": {"method": "rerank", "max_searches": 1, "passages": 5},
     "wide": {"method": "rerank", "max_searches": 1, "passages": 20},
-    "agentic": {"method": "rerank", "max_searches": 4, "passages": 5},
+    "agentic": {"method": "rerank", "max_searches": 6, "passages": 5},
 }
 
 
@@ -44,7 +44,7 @@ def main() -> None:
                     "quoted": [x.passage.source for x in a.quotes],
                     "shown": list(dict.fromkeys(h.passage.source for s in a.steps for h in s.found)),
                     "steps": [
-                        {"search": s.search, "action": s.action, "proposed": s.proposed, "reasoning": s.reasoning}
+                        {"search": s.search, "answer": s.answer, "rejected": s.rejected, "reasoning": s.reasoning}
                         for s in a.steps
                     ],
                     "calls": a.usage.calls,

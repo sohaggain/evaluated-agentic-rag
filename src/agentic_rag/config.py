@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     candidates: PositiveInt = 50  # from each of the two searches
     rerank_top: PositiveInt = 20  # of the merged list, scored by the cross-encoder
     passages: PositiveInt = 5  # shown to the model after each search
-    max_searches: PositiveInt = 4
+    max_searches: PositiveInt = 6
     ask_seconds: PositiveFloat = 300
     max_concurrent_asks: PositiveInt = 4
     max_document_bytes: PositiveInt = 10_000_000
