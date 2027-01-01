@@ -1,0 +1,50 @@
+{
+ "split": "test",
+ "questions": 240,
+ "percent": {
+  "vector": {
+   "found_in_top_5": 54.2,
+   "found_in_top_10": 62.3,
+   "found_in_top_20": 70.0,
+   "interval_top_5": [
+    50.7,
+    57.8
+   ],
+   "all_needed_in_top_20": 38.3,
+   "median_ms": 12
+  },
+  "keyword": {
+   "found_in_top_5": 44.2,
+   "found_in_top_10": 52.4,
+   "found_in_top_20": 61.6,
+   "interval_top_5": [
+    40.5,
+    48.2
+   ],
+   "all_needed_in_top_20": 26.7,
+   "median_ms": 7
+  },
+  "hybrid": {
+   "found_in_top_5": 53.3,
+   "found_in_top_10": 62.9,
+   "found_in_top_20": 72.2,
+   "interval_top_5": [
+    49.7,
+    57.1
+   ],
+   "all_needed_in_top_20": 40.8,
+   "median_ms": 19
+  },
+  "rerank": {
+   "found_in_top_5": 59.5,
+   "found_in_top_10": 66.7,
+   "found_in_top_20": 72.2,
+   "interval_top_5": [
+    56.1,
+    62.9
+   ],
+   "all_needed_in_top_20": 40.8,
+   "median_ms": 478
+  }
+ }
+}

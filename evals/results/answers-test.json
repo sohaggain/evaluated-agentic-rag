@@ -1,0 +1,127 @@
+{
+ "split": "test",
+ "model": "Qwen3.5-4B Q4_0",
+ "systems": {
+  "agentic": {
+   "questions": 300,
+   "counts": {
+    "right": 96,
+    "wrong": 34,
+    "said_unknown": 110,
+    "unanswerable_said_unknown": 46,
+    "unanswerable_answered": 14
+   },
+   "answerable": {
+    "right": 40.0,
+    "wrong": 14.2,
+    "said_unknown": 45.8,
+    "f1": 35.3,
+    "needed_passages_found": 78.5
+   },
+   "unanswerable_said_unknown": 76.7,
+   "right_when_it_answers": 66.7,
+   "answers_stopped_by_checks": 8,
+   "failed": 0,
+   "searches": 2.16,
+   "tokens": 6836,
+   "median_seconds": 156.1,
+   "by_hops": {
+    "2": 57.4,
+    "3": 28.0,
+    "4": 11.6
+   }
+  },
+  "simple": {
+   "questions": 300,
+   "counts": {
+    "right": 48,
+    "wrong": 36,
+    "said_unknown": 156,
+    "unanswerable_said_unknown": 51,
+    "unanswerable_answered": 9
+   },
+   "answerable": {
+    "right": 20.0,
+    "wrong": 15.0,
+    "said_unknown": 65.0,
+    "f1": 17.7,
+    "needed_passages_found": 54.4
+   },
+   "unanswerable_said_unknown": 85.0,
+   "right_when_it_answers": 51.6,
+   "answers_stopped_by_checks": 3,
+   "failed": 0,
+   "searches": 1.0,
+   "tokens": 1065,
+   "median_seconds": 36.0,
+   "by_hops": {
+    "2": 29.5,
+    "3": 14.7,
+    "4": 2.3
+   }
+  },
+  "wide": {
+   "questions": 300,
+   "counts": {
+    "right": 79,
+    "wrong": 48,
+    "said_unknown": 113,
+    "unanswerable_said_unknown": 50,
+    "unanswerable_answered": 10
+   },
+   "answerable": {
+    "right": 32.9,
+    "wrong": 20.0,
+    "said_unknown": 47.1,
+    "f1": 27.5,
+    "needed_passages_found": 76.9
+   },
+   "unanswerable_said_unknown": 83.3,
+   "right_when_it_answers": 57.7,
+   "answers_stopped_by_checks": 4,
+   "failed": 0,
+   "searches": 1.0,
+   "tokens": 4440,
+   "median_seconds": 107.8,
+   "by_hops": {
+    "2": 46.7,
+    "3": 26.7,
+    "4": 4.7
+   }
+  }
+ },
+ "agentic_minus": {
+  "simple": {
+   "right": {
+    "points": 20.0,
+    "interval": [
+     13.3,
+     26.7
+    ]
+   },
+   "found": {
+    "points": 24.1,
+    "interval": [
+     20.2,
+     27.9
+    ]
+   }
+  },
+  "wide": {
+   "right": {
+    "points": 7.1,
+    "interval": [
+     0.8,
+     13.8
+    ]
+   },
+   "found": {
+    "points": 1.6,
+    "interval": [
+     -2.2,
+     5.3
+    ]
+   }
+  }
+ }
+}

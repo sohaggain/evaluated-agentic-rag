@@ -59,6 +59,13 @@ def summary(rows: list[Row], by_id: dict[str, Row]) -> Row:
     given = [m for _, m in marks if m["right"] or m["wrong"]]
     return {
         "questions": len(rows),
+        "counts": {
+            "right": int(sum(m["right"] for m in can)),
+            "wrong": int(sum(m["wrong"] for m in can)),
+            "said_unknown": int(sum(1 - m["right"] - m["wrong"] for m in can)),
+            "unanswerable_said_unknown": int(sum(1 - m["wrong"] for m in cannot)),
+            "unanswerable_answered": int(sum(m["wrong"] for m in cannot)),
+        },
         "answerable": {
             "right": percent([m["right"] for m in can]),
             "wrong": percent([m["wrong"] for m in can]),
