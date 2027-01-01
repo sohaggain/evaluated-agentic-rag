@@ -57,8 +57,7 @@ jobs:
             --host 0.0.0.0 --port 8080 --model /model.gguf --ctx-size 8192 --parallel 1 --threads 4
           timeout 300 sh -c 'until curl -sf http://127.0.0.1:8080/health; do sleep 2; done'
       - run: >-
-          python evals/run.py --split ${{ inputs.split }} ${{ inputs.systems }}
-          --shard "${{ matrix.shard }}/${{ strategy.job-total }}" --out "answers-${{ matrix.shard }}.jsonl"
+          python evals/reader.py "${{ matrix.shard }}/${{ strategy.job-total }}" "answers-${{ matrix.shard }}.jsonl" #
       - if: always()
         run: docker logs llm 2>&1 | grep -E "system_info|prompt eval time|  eval time|error" | tail -12
       - uses: actions/upload-artifact@v4
