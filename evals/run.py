@@ -1,4 +1,4 @@
-"""Asks the questions and saves every answer. Slow: a small model on a CPU needs about a minute per question.
+"""Asks the questions and saves every answer. Slow: a small model on a CPU needs minutes per question.
 
 python evals/run.py --split test --system agentic --shard 0/20 --out answers.jsonl
 """
@@ -12,12 +12,12 @@ from common import library, questions
 from agentic_rag.agent import Agent
 from agentic_rag.llm import LLM
 
-# One search is what most RAG chatbots do. "wide" gives one search as many passages as four searches show.
+# One search is what most RAG chatbots do. "wide" gives one search as many passages as three searches show.
 SYSTEMS: dict[str, dict[str, Any]] = {
     "simple": {"method": "vector", "max_searches": 1, "passages": 5},
     "reranked": {"method": "rerank", "max_searches": 1, "passages": 5},
-    "wide": {"method": "rerank", "max_searches": 1, "passages": 20},
-    "agentic": {"method": "rerank", "max_searches": 6, "passages": 5},
+    "wide": {"method": "rerank", "max_searches": 1, "passages": 30},
+    "agentic": {"method": "rerank", "max_searches": 6, "passages": 10},
 }
 
 

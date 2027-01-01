@@ -50,7 +50,7 @@ class Library:
             rankings.append(self.store.nearest(self.embedder.query(query), collections, s.candidates))
         if method != "vector":
             rankings.append(self.store.keywords(query, collections, s.candidates))
-        merged = merge(*rankings)[: s.rerank_top if method == "rerank" else limit]
+        merged = merge(*rankings)[: max(s.rerank_top, limit) if method == "rerank" else limit]
         score = dict(merged)
         passages = self.store.passages([i for i, _ in merged])
         if method == "rerank":

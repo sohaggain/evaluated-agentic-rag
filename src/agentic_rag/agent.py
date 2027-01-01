@@ -1,6 +1,6 @@
 """Two small jobs for the language model instead of one large one.
 
-The planner sees the question and the facts found so far, and names the next fact to look up. The reader sees five
+The planner sees the question and the facts found so far, and names the next fact to look up. The reader sees ten
 passages and one short question. Code checks every quote and every answer, and "I don't know" is a normal result.
 """
 
@@ -195,11 +195,8 @@ class Agent:
                 self._conclude(answer, "", question, missed[-1].rejected if missed else "")
                 return
             if not query or plain(query) in {plain(s.search) for s in answer.steps}:
-                # The planner is stuck. The whole question is the one search it has not tried.
-                query = question
-                if plain(query) in {plain(s.search) for s in answer.steps}:
-                    self._conclude(answer, "", question)
-                    return
+                self._conclude(answer, "", question)  # going round in circles
+                return
             step = look_up(query, str(plan["reasoning"]))
             if not step.found or (step.answer and plain(query) == plain(question)):
                 self._conclude(answer, step.answer, question)

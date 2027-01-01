@@ -62,9 +62,9 @@ def test_the_planner_cannot_answer_from_memory(agent):
 
 
 def test_it_stops_instead_of_repeating_a_search(agent):
-    bot, model = agent(*[plan("look_up", "one thing"), found("")] * 2, *[plan("look_up", "one thing")] * 2)
+    bot, model = agent(plan("look_up", "one thing"), found(""), plan("look_up", "One thing?"))
     assert bot.ask("Who wrote the music of The Long Road?").status == "unknown"
-    assert len(model.requests) == 5
+    assert len(model.requests) == 3
 
 
 def test_the_number_of_searches_is_limited(agent):
