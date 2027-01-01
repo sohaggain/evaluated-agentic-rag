@@ -1,0 +1,42 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg18
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: rag_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 20
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}", cache: pip }
+      - run: pip install -e ".[dev]" pip-audit
+      - run: ruff format --check . && ruff check . && mypy
+      - run: pytest -q
+      - run: pip-audit --skip-editable
+  demo:
+    name: Demo in Docker, without a language model
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait --wait-timeout 300
+      - name: One question with an answer, one without
+        env: { TOKEN: demo-reader-token }
+        run: |
+          ask() { curl -sf http://127.0.0.1:8000/ask -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"question\": \"$1\"}"; }
+          ask "Who manages the Lowmere shop?" | tee /dev/stderr | jq -e '.status == "answered" and (.text | contains("Tomas Veld"))'
+          ask "What is the salary of the mechanic?" | tee /dev/stderr | jq -e '.status == "unknown"'
+      - if: failure()
+        run: docker compose logs --tail 100

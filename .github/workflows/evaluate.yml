@@ -1,0 +1,82 @@
+# Runs the whole evaluation on free GitHub runners with a small open model. No key is used.
+name: Evaluate
+on:
+  workflow_dispatch:
+    inputs:
+      split: { description: "tune or test", default: tune }
+      shards: { description: "JSON list of shard numbers", default: "[0,1,2,3,4,5,6,7,8,9]" }
+      systems: { description: "Systems to run", default: "--system simple --system reranked --system wide --system agentic" }
+permissions:
+  contents: read
+env:
+  RAG_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/rag
+  RAG_LLM_URL: http://127.0.0.1:8080/v1
+  RAG_LLM_MODEL: qwen3.5-4b
+  RAG_LLM_OPTIONS: '{"chat_template_kwargs":{"enable_thinking":false}}'
+  RAG_LLM_TIMEOUT_SECONDS: 600
+  RAG_ASK_SECONDS: 1800
+  MODEL_URL: https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_0.gguf
+  MODEL_SHA: 298fcb5fe7a77ccc79745ae24751560c5ac56874caff4bb39b1f2055bd72b8bb
+  LLAMA: ghcr.io/ggml-org/llama.cpp:server@sha256:32ba20005892c83df1b9f609a27b5ccf58aa45e2f7539694a95c7dc971548461
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    services: &postgres
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg18
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: rag }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -e .
+      - run: python evals/retrieval.py --split ${{ inputs.split }}
+      - uses: actions/upload-artifact@v4
+        with: { name: retrieval, path: evals/results/retrieval-*.json }
+  answers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shards) }}
+    services: *postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -e .
+      - uses: actions/cache@v4
+        with: { path: model.gguf, key: "${{ env.MODEL_SHA }}" }
+      - run: |
+          [ -f model.gguf ] || curl -fL --retry 5 -o model.gguf "$MODEL_URL"
+          echo "$MODEL_SHA  model.gguf" | sha256sum --check
+          docker run --detach --name llm --publish 8080:8080 --volume "$PWD/model.gguf:/model.gguf:ro" "$LLAMA" \
+            --host 0.0.0.0 --port 8080 --model /model.gguf --ctx-size 8192 --parallel 1 --threads 4
+          timeout 300 sh -c 'until curl -sf http://127.0.0.1:8080/health; do sleep 2; done'
+      - run: >-
+          python evals/run.py --split ${{ inputs.split }} ${{ inputs.systems }}
+          --shard "${{ matrix.shard }}/${{ strategy.job-total }}" --out "answers-${{ matrix.shard }}.jsonl"
+      - if: always()
+        run: docker logs llm 2>&1 | grep -E "system_info|prompt eval time|  eval time|error" | tail -12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "answers-${{ matrix.shard }}", path: "answers-*.jsonl" }
+  score:
+    needs: answers
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with: { pattern: "answers-*", merge-multiple: true }
+      - run: cat answers-*.jsonl > all.jsonl && python evals/score.py --split ${{ inputs.split }} --model "Qwen3.5-4B Q4_0, llama.cpp, 4 CPU threads" --out answers-${{ inputs.split }}.json all.jsonl
+      - uses: actions/upload-artifact@v4
+        with: { name: scored, path: "evals/results/*.json" }
+      - uses: actions/upload-artifact@v4
+        with: { name: all-answers, path: all.jsonl }

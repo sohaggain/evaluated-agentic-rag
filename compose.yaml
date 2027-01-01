@@ -1,0 +1,44 @@
+# docker compose up --build                                                  the best sentence is quoted
+# RAG_LLM_URL=http://llm:8080/v1 docker compose --profile llm up --build     with a small open model (2.6 GB)
+# Everything runs on this computer. No accounts or API keys are needed.
+# The default passwords below are for this demo only: copy .env.example to .env and change them for real use.
+services:
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg18
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo-password}
+      POSTGRES_DB: rag
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck:
+      test: pg_isready -U postgres -d rag
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    command: sh -c "rag add demo/docs && exec rag serve --host 0.0.0.0"
+    environment:
+      RAG_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-demo-password}@postgres:5432/rag
+      RAG_ADMIN_TOKEN: ${RAG_ADMIN_TOKEN:-demo-admin-token}
+      RAG_READ_TOKENS: ${RAG_READ_TOKENS:-{"demo-reader-token":["public"]}}
+      RAG_LLM_URL: ${RAG_LLM_URL:-}
+      RAG_LLM_MODEL: ${RAG_LLM_MODEL:-local}
+      RAG_LLM_API_KEY: ${RAG_LLM_API_KEY:-}
+      RAG_LLM_OPTIONS: ${RAG_LLM_OPTIONS:-{"chat_template_kwargs":{"enable_thinking":false}}}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  llm:
+    profiles: [llm]
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:32ba20005892c83df1b9f609a27b5ccf58aa45e2f7539694a95c7dc971548461
+    command: >-
+      --host 0.0.0.0 --port 8080 --ctx-size 8192 --parallel 1
+      --model /models/qwen3.5-4b-q4_0.gguf
+      --model-url https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_0.gguf
+    volumes: ["models:/models"]
+
+volumes:
+  postgres:
+  models:

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ask the documents</title>
+<style nonce="{{nonce}}">
+:root{color-scheme:dark;--bg:#071226;--line:#2a4a7d;--text:#f5f1e6;--soft:#a9b7ce;--gold:#e9b949;--cool:#7fd6e8;--red:#ff8a73}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:2rem 1.25rem 4rem}h1{font-size:1.6rem;margin:0 0 1.5rem}h2{font-size:1rem;margin:2.5rem 0 .75rem;color:var(--soft);font-weight:500}
+button,input{font:inherit;border-radius:3px;padding:.55rem .9rem;border:1px solid var(--line);background:#0c1f3f;color:var(--text)}button{cursor:pointer}button.main{background:var(--gold);color:#071226;border-color:var(--gold);font-weight:600}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}form{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}label{display:grid;gap:.3rem}label.wide{flex:1 1 20rem}[hidden]{display:none!important}
+.soft{color:var(--soft)}#text{font-size:1.5rem;line-height:1.35;margin:2rem 0 0;font-weight:600}#text.no{color:var(--red)}
+blockquote{margin:0 0 1rem;padding:0 0 0 1rem;border-left:3px solid var(--gold)}blockquote cite{display:block;font-style:normal;color:var(--soft);font-size:.9rem}
+ol{list-style:none;margin:0;padding:0}#steps>li{border-top:1px solid var(--line);padding:1rem 0}#steps b{font-weight:600}#steps p{margin:.25rem 0}
+.found{display:grid;gap:.15rem;margin:.6rem 0 0;font-size:.9rem;color:var(--soft)}.found .used{color:var(--gold)}
+</style></head><body><main>
+<h1>Ask the documents</h1>
+<form id="login"><label>Token <input id="token" type="password" autocomplete="off" required></label><button class="main">Open</button></form>
+<form id="ask" hidden><label class="wide">Question <input id="question" maxlength="1000" minlength="3" autocomplete="off" required></label><button class="main">Ask</button></form>
+<p id="note" role="status" class="soft"></p>
+<div id="view" hidden>
+<p id="text" role="status"></p><p id="reason" class="soft"></p>
+<div id="proof"><h2>Proof, word for word</h2><div id="quotes"></div></div>
+<h2>What it did</h2><ol id="steps"></ol><p id="cost" class="soft"></p>
+</div></main>
+<script nonce="{{nonce}}">
+const $ = id => document.getElementById(id); let token = '';
+const el = (tag, text, name) => { const e = document.createElement(tag); if (text) e.textContent = text; if (name) e.className = name; return e; };
+const call = async (path, body) => { const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); const d = await r.json(); if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'The request was not accepted'); return d; };
+const label = p => [p.title, p.heading].filter(Boolean).join(' > ');
+function show(a) {
+  const ok = a.status === 'answered', used = new Set(a.quotes.map(q => q.passage.id));
+  $('text').textContent = ok ? a.text : a.status === 'failed' ? 'No answer this time.' : 'I don’t know.'; $('text').className = ok ? '' : 'no'; $('reason').textContent = ok ? '' : a.reason;
+  $('proof').hidden = !a.quotes.length; $('quotes').replaceChildren(...a.quotes.map(q => { const b = el('blockquote', q.text); b.append(el('cite', `${label(q.passage)} (${q.passage.source})`)); return b; }));
+  $('steps').replaceChildren(...a.steps.map((s, i) => { const li = el('li'), f = el('ol', '', 'found'); li.append(el('b', `Search ${i + 1}: ${s.search}`)); f.append(...s.found.map(h => el('li', label(h.passage) + (used.has(h.passage.id) ? ', used' : ''), used.has(h.passage.id) ? 'used' : ''))); li.append(f); if (s.reasoning) li.append(el('p', s.reasoning)); return li; }));
+  $('cost').textContent = `${a.seconds.toFixed(1)} seconds, ${a.usage.calls} model calls, ${a.usage.tokens_in + a.usage.tokens_out} tokens`; $('view').hidden = false;
+}
+$('login').onsubmit = async e => { e.preventDefault(); token = $('token').value; try { const d = await call('/documents'); $('login').hidden = true; $('ask').hidden = false; $('note').textContent = d.length === 1 ? '1 document' : `${d.length} documents`; $('question').focus(); } catch (x) { $('note').textContent = x.message; } };
+$('ask').onsubmit = async e => { e.preventDefault(); const b = $('ask').querySelector('button'); b.disabled = true; $('view').hidden = true; $('note').textContent = 'Searching and reading…'; try { show(await call('/ask', { question: $('question').value })); $('note').textContent = ''; } catch (x) { $('note').textContent = x.message; } b.disabled = false; };
+</script></body></html>
