@@ -44,7 +44,7 @@ def main() -> None:
                     "quoted": [x.passage.source for x in a.quotes],
                     "shown": list(dict.fromkeys(h.passage.source for s in a.steps for h in s.found)),
                     "steps": [
-                        {"search": s.search, "answer": s.answer, "rejected": s.rejected, "reasoning": s.reasoning}
+                        {"search": s.search, "answer": s.answer, "rejected": s.rejected, "again": s.again}
                         for s in a.steps
                     ],
                     "calls": a.usage.calls,

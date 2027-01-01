@@ -100,7 +100,7 @@ def main() -> None:
             any(x["rejected"] for x in r["steps"]) or "“" in r["reason"] for r in mine
         )
         row["failed"] = sum(r["status"] == "failed" for r in mine)
-        row["searches"] = round(statistics.fmean(len(r["steps"]) for r in mine), 2)
+        row["searches"] = round(statistics.fmean(sum(not s["again"] for s in r["steps"]) for r in mine), 2)
         row["tokens"] = round(statistics.fmean(r["tokens_in"] + r["tokens_out"] for r in mine))
         row["median_seconds"] = round(statistics.median(r["seconds"] for r in mine), 1)
         row["by_hops"] = {

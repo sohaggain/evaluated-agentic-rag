@@ -81,6 +81,7 @@ class Step:
     answer: str = ""  # empty: not found
     rejected: str = ""  # an answer that failed the checks, and why
     quotes: list[Quote] = field(default_factory=list)
+    again: bool = False  # not a search, but a second look at everything found
 
 
 @dataclass
@@ -176,31 +177,32 @@ class Agent:
             self._conclude(answer, step.answer, question, step.rejected)
             return
         while True:
-            full = len(answer.steps) >= searches
-            plan = llm.ask(
-                PLAN,
-                self._notes(question, answer.steps),
-                plan_schema(["answer", "give_up"] if full else ["look_up", "answer", "give_up"]),
-                answer.usage,
-                deadline,
-            )
+            missed = [s for s in answer.steps if not s.answer]
+            full = len(answer.steps) >= searches or len(missed) >= 2
+            actions = ["answer", "give_up"] if full else ["look_up", "answer", "give_up"]
+            if len(missed) == 1 and not full:
+                actions.remove("give_up")  # one miss is often only a matter of words
+            plan = llm.ask(PLAN, self._notes(question, answer.steps), plan_schema(actions), answer.usage, deadline)
             action, query = str(plan["action"]), str(plan["look_up"]).strip()
             if not answer.steps and action != "look_up":
                 action, query = "look_up", question  # nothing is known before the first search
-            if action == "answer":
+            if action == "answer" and answer.steps[-1].answer:
                 self._conclude(answer, str(plan["answer"]).strip(), question)
-                return
-            missed = [s for s in answer.steps if not s.answer]
-            if action == "give_up" or full or (len(missed) >= 2 and not any(s.answer for s in answer.steps[-2:])):
-                self._conclude(answer, "", question, missed[-1].rejected if missed else "")
-                return
-            if not query or plain(query) in {plain(s.search) for s in answer.steps}:
-                self._conclude(answer, "", question)  # going round in circles
-                return
+                if answer.status == "answered":
+                    return
+            if action != "look_up" or full or not query or plain(query) in {plain(s.search) for s in answer.steps}:
+                break
             step = look_up(query, str(plan["reasoning"]))
             if not step.found or (step.answer and plain(query) == plain(question)):
                 self._conclude(answer, step.answer, question)
                 return
+        # The plan did not get there. The passages it collected may still hold the answer together.
+        seen = {h.passage.id: h for rank in range(limit) for s in answer.steps for h in s.found[rank : rank + 1]}
+        last = Step(question, list(seen.values())[: 2 * limit], again=True)
+        answer.steps.append(last)
+        self._read(llm, last, answer.usage, deadline)
+        watch(last)
+        self._conclude(answer, last.answer, question, last.rejected)
 
     @staticmethod
     def _notes(question: str, steps: list[Step]) -> str:

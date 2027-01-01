@@ -55,27 +55,44 @@ def test_an_answer_that_the_quotes_do_not_contain_is_not_accepted(agent):
 
 
 def test_the_planner_cannot_answer_from_memory(agent):
-    bot, _ = agent(plan("answer", "Paris"), found(""), plan("answer", "Paris"))
+    bot, _ = agent(plan("answer", "Paris"), found(""), plan("answer", "Paris"), found(""))
     assert bot.ask("Where was the writer of The Long Road born?").status == "unknown"
-    bot, _ = agent(plan("look_up", BORN), found("Lisbon", (1, ROE)), plan("answer", "Porto"))
-    assert "Porto" in bot.ask("Where was the director born?").reason
+    bot, _ = agent(plan("look_up", BORN), found("Lisbon", (1, ROE)), plan("answer", "Porto"), found(""))
+    assert bot.ask("Where was the director born?").status == "unknown"
+
+
+def test_after_one_miss_it_must_try_other_words_and_after_two_it_reads_everything_again(agent):
+    bot, model = agent(
+        plan("look_up", "one thing"),
+        found(""),
+        plan("look_up", "the same thing"),
+        found(""),
+        plan("give_up"),
+        found("Lisbon", (1, ROE), (2, ROE)),
+    )
+    answer = bot.ask("Where was the director of The Long Road born?")
+    assert (answer.status, answer.text) == ("answered", "Lisbon")
+    assert [s.again for s in answer.steps] == [False, False, True]
+    plans = [r["response_format"]["json_schema"]["schema"]["properties"] for r in model.requests[::2]]
+    assert [p["action"]["enum"] for p in plans[:2]] == [["look_up", "answer", "give_up"], ["look_up", "answer"]]
+    assert (
+        model.requests[4]["response_format"]["json_schema"]["schema"]["properties"]["action"]["enum"][-1] == "give_up"
+    )
 
 
 def test_it_stops_instead_of_repeating_a_search(agent):
-    bot, model = agent(plan("look_up", "one thing"), found(""), plan("look_up", "One thing?"))
+    bot, model = agent(plan("look_up", "one thing"), found(""), plan("look_up", "One thing?"), found(""))
     assert bot.ask("Who wrote the music of The Long Road?").status == "unknown"
-    assert len(model.requests) == 3
+    assert len(model.requests) == 4
 
 
 def test_the_number_of_searches_is_limited(agent):
-    look_ups = [
-        x for i in range(3) for x in (plan("look_up", f"Where was Jane Roe born {i}?"), found("Lisbon", (1, ROE)))
-    ]
-    bot, model = agent(*look_ups, plan("give_up"))
+    look_ups = []
+    for i in range(3):
+        look_ups += [plan("look_up", f"Where was Jane Roe born {i}?"), found("Lisbon", (1, ROE))]
+    bot, _ = agent(*look_ups, plan("give_up"), found(""))
     answer = bot.ask("Who wrote the music?", max_searches=3)
-    assert (answer.status, len(answer.steps)) == ("unknown", 3)
-    last = model.requests[-1]["response_format"]["json_schema"]["schema"]["properties"]["action"]["enum"]
-    assert last == ["answer", "give_up"]
+    assert (answer.status, sum(not s.again for s in answer.steps)) == ("unknown", 3)
 
 
 def test_an_empty_library_stops_at_once(agent, library):

@@ -5,7 +5,7 @@ on:
     inputs:
       split: { description: "tune or test", default: tune }
       shards: { description: "JSON list of shard numbers", default: "[0,1,2,3,4,5,6,7,8,9]" }
-      systems: { description: "Systems to run", default: "--system simple --system reranked --system wide --system agentic" }
+      systems: { description: "Systems to run", default: "--system simple --system wide --system agentic" }
 permissions:
   contents: read
 env:
